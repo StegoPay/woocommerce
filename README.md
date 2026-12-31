@@ -35,3 +35,6 @@ Not automatic: send them from your wallet, then note them on the order.
 
 ## Tests
 `php tests/run.php`: the logic with a fake store and API (24 tests).
+
+## License
+GPL-2.0-or-later. See [LICENSE](LICENSE).
