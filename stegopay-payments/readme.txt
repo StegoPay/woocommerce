@@ -4,7 +4,7 @@ Tags: crypto, usdt, bitcoin, payments, woocommerce
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,10 @@ Customers choose "Cryptocurrency" at checkout, pay on a hosted page, and the ord
 * **Frankfurter** (https://api.frankfurter.dev): only for stores not in US dollars, to fetch the day's exchange rate. Sends the currency code only.
 
 == Changelog ==
+
+= 0.1.1 =
+* A second payment for an order already paid (an older checkout) no longer puts the order on hold; it gets a note to refund it.
+* Each payment is recorded once even when two webhooks for it arrive at the same moment (own table, made on update).
 
 = 0.1.0 =
 * First version.

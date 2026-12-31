@@ -88,7 +88,13 @@ class WC_Gateway_StegoPay extends WC_Payment_Gateway
         if ($s === null) {
             list($code, $text) = [401, 'bad signature'];
         } else {
-            list($code, $text) = Logic::webhook($raw, $ts, $sig, $s, new Client($s['api'], $s['key']), new WooStore(), $now);
+            $store = new WooStore();
+            try {
+                list($code, $text) = Logic::webhook($raw, $ts, $sig, $s, new Client($s['api'], $s['key']), $store, $now);
+            } catch (\Throwable $e) {
+                $store->log('error', 'webhook failed: ' . $e->getMessage());
+                list($code, $text) = [500, 'error'];   // StegoPay retries it
+            }
         }
         status_header($code);
         header('Content-Type: text/plain; charset=utf-8');

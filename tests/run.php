@@ -313,5 +313,7 @@ t('money: rounding and refusals', function () {
     try { Money::toUsd('1.00', '0'); throw new Exception('zero rate accepted'); } catch (InvalidArgumentException $e) {}
 });
 
+require __DIR__ . '/store.php';
+
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

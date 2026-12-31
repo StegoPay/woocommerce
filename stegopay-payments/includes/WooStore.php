@@ -13,6 +13,9 @@ if (!defined('ABSPATH')) {
 final class WooStore implements Store
 {
     const META = '_stegopay_payment';
+    const DB_OPTION = 'stegopay_woo_db_version';
+    const DB_VERSION = '1';
+    const LEGACY_CLAIM = 'stegopay_done_';
     const RATES = 'https://api.frankfurter.dev/v1/latest';   // European Central Bank reference rates, daily
 
     public function order(int $id): ?array
@@ -75,15 +78,56 @@ final class WooStore implements Store
         $o->save();
     }
 
+    public static function claimTable(): string
+    {
+        global $wpdb;
+        return $wpdb->prefix . 'stegopay_claims';
+    }
+
+    /** Makes the claims table. Runs on activation, and once on an existing install after an update (upgrade()). */
+    public static function install(): void
+    {
+        global $wpdb;
+        $ok = $wpdb->query('CREATE TABLE IF NOT EXISTS `' . self::claimTable() . '` (
+            `payment_id` VARCHAR(64) NOT NULL PRIMARY KEY,
+            `created_at` INT UNSIGNED NOT NULL
+        ) ' . $wpdb->get_charset_collate());
+        if ($ok !== false) {
+            update_option(self::DB_OPTION, self::DB_VERSION, true);
+        }
+    }
+
+    /** Called on every load: one cached option read, and install() when the table isn't made yet. */
+    public static function upgrade(): void
+    {
+        if (get_option(self::DB_OPTION) !== self::DB_VERSION) {
+            self::install();
+        }
+    }
+
     public function claim(string $paymentId): bool
     {
-        // add_option inserts one row with a unique name: of two webhooks at once, only one gets true
-        return add_option('stegopay_done_' . md5($paymentId), (string) time(), '', false);
+        global $wpdb;
+        if (get_option(self::LEGACY_CLAIM . md5($paymentId)) !== false) {
+            return false;   // recorded by version 0.1.0, which kept claims as options
+        }
+        // one row per payment id (primary key): of two webhooks at once, only one inserts it
+        $sql = $wpdb->prepare('INSERT IGNORE INTO `' . self::claimTable() . '` (`payment_id`, `created_at`) VALUES (%s, %d)', $paymentId, time());
+        $ok = $wpdb->query($sql);
+        if ($ok === false) {
+            self::install();   // the table is missing (plugin copied in without activation): make it and try once more
+            $ok = $wpdb->query($sql);
+            if ($ok === false) {
+                throw new \RuntimeException('could not record the payment id: ' . $wpdb->last_error);
+            }
+        }
+        return (int) $ok === 1;
     }
 
     public function unclaim(string $paymentId): void
     {
-        delete_option('stegopay_done_' . md5($paymentId));
+        global $wpdb;
+        $wpdb->query($wpdb->prepare('DELETE FROM `' . self::claimTable() . '` WHERE `payment_id` = %s', $paymentId));
     }
 
     public function complete(int $orderId, string $paymentId, string $note): void
