@@ -4,7 +4,7 @@ Tags: crypto, usdt, bitcoin, payments, woocommerce
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.1
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,9 @@ Customers choose "Cryptocurrency" at checkout, pay on a hosted page, and the ord
 * **Frankfurter** (https://api.frankfurter.dev): only for stores not in US dollars, to fetch the day's exchange rate. Sends the currency code only.
 
 == Changelog ==
+
+= 0.2.0 =
+* A small "Powered by StegoPay" line under the payment option at checkout (classic and block checkout). On by default; switch it off under Settings > Payments > Cryptocurrency.
 
 = 0.1.1 =
 * A second payment for an order already paid (an older checkout) no longer puts the order on hold; it gets a note to refund it.

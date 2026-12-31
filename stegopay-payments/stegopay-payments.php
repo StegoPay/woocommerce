@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       StegoPay Crypto Payments for WooCommerce
  * Description:       Take USDT, USDC, Bitcoin and other coins at checkout. Non-custodial: the money goes to wallets whose keys are on your own server.
- * Version:           0.1.1
+ * Version:           0.2.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -18,6 +18,7 @@ if (!defined('ABSPATH')) {
 }
 
 define('STEGOPAY_WOO_FILE', __FILE__);
+define('STEGOPAY_WOO_VERSION', '0.2.0');
 
 // Works with WooCommerce's order tables (HPOS) and its block checkout.
 add_action('before_woocommerce_init', function () {

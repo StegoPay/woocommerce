@@ -11,7 +11,7 @@ Crypto payments at WooCommerce checkout through StegoPay. Non-custodial: the mon
 Works with the block checkout and the classic one, and with HPOS order storage.
 
 ## What customers see
-The title you set ("Cryptocurrency" by default). Placing the order sends them to the hosted checkout; paying or going back returns them to your store.
+The title you set ("Cryptocurrency" by default), with a small, muted "Powered by StegoPay" line under it that links to stegopay.com. The line is on by default; untick **Powered by** in the settings to hide it. Placing the order sends them to the hosted checkout; paying or going back returns them to your store.
 
 ## What happens to the order
 | StegoPay says | Order |
@@ -19,13 +19,13 @@ The title you set ("Cryptocurrency" by default). Placing the order sends them to
 | payment seen, confirming | note |
 | paid | **Processing** (`payment_complete`, payment id as the transaction id) |
 | paid after the 30-minute price window | Processing, or **On hold** if "Late payments" is off |
+| paid for an order already processing/completed (paid twice, even for another total) | note to refund the extra one; status unchanged |
 | paid, but the order total changed since | On hold, with the difference |
-| paid for an order already processing/completed (paid twice) | note to refund the extra one; status unchanged |
 | paid for a cancelled or failed order | On hold |
 | ended short | On hold: ask for the rest or refund |
 | expired, nothing paid | note (WooCommerce's unpaid-order timer cancels it) |
 
-Every paid webhook is read back from the API with your key before anything changes, and each payment is applied once.
+Every paid webhook is read back from the API with your key before anything changes, and each payment is applied once (its own table, so two webhooks arriving together can't both apply it).
 
 ## Currencies
 Payments are priced in US dollars. A store in another currency is converted with the European Central Bank's daily rate from frankfurter.dev, cached for an hour.
@@ -34,7 +34,7 @@ Payments are priced in US dollars. A store in another currency is converted with
 Not automatic: send them from your wallet, then note them on the order.
 
 ## Tests
-`php tests/run.php`: the logic with a fake store and API (24 tests).
+`php tests/run.php`: the logic with a fake store and API, and the payment-id claim on a stand-in WordPress database (32 tests).
 
 ## License
 GPL-2.0-or-later. See [LICENSE](LICENSE).

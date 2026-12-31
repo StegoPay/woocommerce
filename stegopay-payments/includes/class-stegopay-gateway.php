@@ -1,7 +1,7 @@
 <?php
 /**
- * The WooCommerce payment gateway. Customers see the title you set ("Cryptocurrency" by default) and are sent to
- * the hosted checkout; nothing they see at your store names a payment company.
+ * The WooCommerce payment gateway. Customers see the title you set ("Cryptocurrency" by default), with a small
+ * "Powered by StegoPay" line under it unless you switch that off, and are sent to the hosted checkout.
  */
 
 if (!defined('ABSPATH')) {
@@ -19,10 +19,10 @@ class WC_Gateway_StegoPay extends WC_Payment_Gateway
         $this->id = 'stegopay';
         $this->method_title = 'StegoPay (crypto)';
         $this->method_description = 'Take USDT, USDC, Bitcoin and other coins through StegoPay. The money goes to wallets whose keys are on your own server.';
-        $this->has_fields = false;
         $this->supports = ['products'];
         $this->init_form_fields();
         $this->init_settings();
+        $this->has_fields = $this->settingsFor()['powered_by'];   // so the box under the option shows even with no description
         $this->title = $this->get_option('title', 'Cryptocurrency');
         $this->description = $this->get_option('description', 'Pay with USDT, USDC, Bitcoin and other coins.');
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, [$this, 'process_admin_options']);
@@ -46,10 +46,19 @@ class WC_Gateway_StegoPay extends WC_Payment_Gateway
             'accept_late' => ['title' => 'Late payments', 'type' => 'checkbox', 'default' => 'yes',
                 'label' => 'Complete orders paid in full after the 30-minute price window',
                 'description' => 'Off: such orders go on hold for you to check, since the coin\'s price may have moved.'],
+            'powered_by' => ['title' => 'Powered by', 'type' => 'checkbox', 'default' => 'yes',
+                'label' => 'Show a small "Powered by StegoPay" line under the payment option at checkout'],
             'notes' => ['title' => 'Good to know', 'type' => 'title', 'description' =>
                 'Prices are charged in US dollars. A store in another currency is converted with the European Central Bank\'s daily rate (frankfurter.dev), cached for an hour. '
                 . 'Refunds aren\'t automatic: send them from your own wallet and note them on the order.'],
         ];
+    }
+
+    /** Under the option at checkout: the description, then the powered-by line (fixed HTML, or nothing). */
+    public function payment_fields()
+    {
+        parent::payment_fields();
+        echo Logic::poweredBy($this->settingsFor()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup, no input in it
     }
 
     private function settingsFor(?bool $test = null): array

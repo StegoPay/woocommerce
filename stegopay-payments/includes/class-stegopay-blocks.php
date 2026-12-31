@@ -27,7 +27,7 @@ final class StegoPay_Blocks extends AbstractPaymentMethodType
     public function get_payment_method_script_handles()
     {
         wp_register_script('stegopay-blocks', plugins_url('assets/blocks.js', STEGOPAY_WOO_FILE),
-                           ['wc-blocks-registry', 'wc-settings', 'wp-element', 'wp-html-entities'], '0.1.0', true);
+                           ['wc-blocks-registry', 'wc-settings', 'wp-element', 'wp-html-entities'], STEGOPAY_WOO_VERSION, true);
         return ['stegopay-blocks'];
     }
 
@@ -37,6 +37,7 @@ final class StegoPay_Blocks extends AbstractPaymentMethodType
             'title' => $this->get_setting('title', 'Cryptocurrency'),
             'description' => $this->get_setting('description', 'Pay with USDT, USDC, Bitcoin and other coins.'),
             'supports' => ['products'],
+            'poweredBy' => \StegoPay\Woo\Logic::settings((array) $this->settings)['powered_by'],
         ];
     }
 }

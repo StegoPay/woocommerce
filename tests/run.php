@@ -303,6 +303,16 @@ t('API base: https only; plain http to 127.0.0.1 only with the env switch', func
     putenv('STEGOPAY_WOO_ALLOW_LOCAL_HTTP');
     eq(Logic::settings(['api_base' => 'https://api.example.com'] + $OPTS)['api'], 'https://api.example.com');
 });
+t('powered-by line: on by default (also for installs from before the setting), off when switched off', function () {
+    $on = Logic::poweredBy(Logic::settings(['live_api_key' => 'stego_live_x']));
+    eq((bool) preg_match('#^<p class="crypto-powered-by" style="[^"<>]*">Powered by <a href="https://stegopay\.com" target="_blank" rel="noopener" style="[^"<>]*">StegoPay</a></p>$#', $on), true, $on);
+    foreach (['yes', 'on', '1', true] as $v) {
+        eq(Logic::poweredBy(Logic::settings(['powered_by' => $v] + ['live_api_key' => 'stego_live_x'])), $on, var_export($v, true));
+    }
+    foreach (['no', 'off', '0', '', false] as $v) {
+        eq(Logic::poweredBy(Logic::settings(['powered_by' => $v] + ['live_api_key' => 'stego_live_x'])), '', var_export($v, true));
+    }
+});
 t('money: rounding and refusals', function () {
     eq(Money::toUsd('10.00', '1.0597'), '10.60');
     eq(Money::toUsd('0.01', '0.5'), '0.01');   // 0.005 rounds up
