@@ -190,22 +190,21 @@ final class Logic
         }
         try {
             $amount = Money::norm($meta['amount']);
-            if ($status === 'paid_late' && !$s['accept_late']) {
+            if (!$o['needs_payment'] && in_array($o['status'], ['processing', 'completed'], true)) {
+                // Paid twice (two checkouts, or an older checkout paid after the order was paid another way).
+                // The order keeps its status, whatever this payment's amount: holding an order already being
+                // fulfilled would stop it.
+                $w->note($orderId, "Crypto payment $pid received for an order that was already {$o['status']}: $what. It was paid twice: refund this one from your wallet.");
+                $w->log('warning', "order $orderId paid twice", self::summary($p));
+            } elseif ($status === 'paid_late' && !$s['accept_late']) {
                 $w->hold($orderId, "Crypto payment $pid arrived in full after its price ran out: $what. Not applied automatically (setting). Check it and complete the order by hand.");
             } elseif ($o['currency'] !== $meta['currency'] || Money::cmp(Money::norm($o['total']), $amount) !== 0) {
                 $w->hold($orderId, "Crypto payment $pid paid $amount {$meta['currency']}, but the order is now {$o['total']} {$o['currency']}. Check the difference.");
             } elseif ($o['needs_payment']) {
                 $w->complete($orderId, $pid, "Crypto payment $pid received: $what." . ($status === 'paid_late' ? ' It arrived after its price ran out.' : ''));
             } else {
-                // Paid twice (two checkouts), or the order was cancelled: WooCommerce has no account credit, so the merchant decides.
-                // An order already being fulfilled keeps its status; the extra payment is noted and logged.
-                $msg = "Crypto payment $pid received for an order that was already {$o['status']}: $what.";
-                if (in_array($o['status'], ['processing', 'completed'], true)) {
-                    $w->note($orderId, "$msg It was paid twice: refund this one from your wallet.");
-                    $w->log('warning', "order $orderId paid twice", self::summary($p));
-                } else {
-                    $w->hold($orderId, "$msg Refund it, or keep it and fulfil the order.");
-                }
+                // The order was cancelled, failed or refunded: WooCommerce has no account credit, so the merchant decides.
+                $w->hold($orderId, "Crypto payment $pid received for an order that was already {$o['status']}: $what. Refund it, or keep it and fulfil the order.");
             }
         } catch (\Throwable $e) {
             $w->unclaim($pid);

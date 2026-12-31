@@ -236,6 +236,18 @@ t('paid twice: an order already processing keeps its status, gets a note', funct
     eq([$w->completed, $w->held, $w->orders[7]['status']], [[], [], 'processing']);
     eq((bool) preg_match('/paid twice/', end($w->notes)[1]), true);
 });
+t('an older checkout for a different total paid after the order was paid: note only, the paid order is never held', function () use ($OPTS) {
+    list($w, $api, $c, $s, $pid) = paidFlow();
+    $w->orders[7]['total'] = '92.00';   // the cart changed and a second checkout was paid first
+    $w->orders[7]['needs_payment'] = false; $w->orders[7]['status'] = 'completed';
+    eq(hook($api, $c, $w, 'payment.paid', $pid, $s), [200, 'ok']);
+    eq([$w->completed, $w->held, $w->orders[7]['status']], [[], [], 'completed']);
+    eq((bool) preg_match('/paid twice/', end($w->notes)[1]), true);
+    list($w, $api, $c, $s, $pid) = paidFlow([], 'paid_late');
+    $w->orders[7]['needs_payment'] = false; $w->orders[7]['status'] = 'processing';
+    hook($api, $c, $w, 'payment.paid_late', $pid, Logic::settings(['accept_late' => 'no'] + $OPTS));
+    eq([$w->completed, $w->held, $w->orders[7]['status']], [[], [], 'processing'], 'late, setting off, order already paid');
+});
 t('paid after the order was cancelled: held for the merchant', function () {
     list($w, $api, $c, $s, $pid) = paidFlow();
     $w->orders[7]['needs_payment'] = false; $w->orders[7]['status'] = 'cancelled';
